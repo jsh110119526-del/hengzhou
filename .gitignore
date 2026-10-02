@@ -1,0 +1,22 @@
+# Python and local environments
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Secrets and local configuration
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Personal holdings backups
+衡舟持仓备份-*.json
+
+# Local tools and OS files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+*.log

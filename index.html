@@ -1,0 +1,316 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>衡舟 · 资产再平衡</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%231d6b4d'/%3E%3Cpath d='M15 38c11-2 18-10 23-23 3 10 7 18 13 24-10-2-18 1-24 10-2-5-6-8-12-11Z' fill='white'/%3E%3C/svg%3E">
+  <style>
+    :root {
+      --bg:#edf2ee; --card:#fff; --ink:#17231b; --muted:#6e7a72; --line:#dce5de;
+      --green:#1d6b4d; --green-2:#e4f1e9; --red:#b44444; --amber:#a36022;
+      font-family: Inter, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    }
+    * { box-sizing:border-box; }
+    body { margin:0; min-width:320px; background:var(--bg); color:var(--ink); font-size:16px; }
+    button,input { font:inherit; }
+    button { cursor:pointer; }
+    .shell { max-width:1180px; margin:0 auto; padding:28px 24px 48px; }
+    header { display:flex; align-items:center; justify-content:space-between; gap:16px; margin-bottom:22px; }
+    .brand { display:flex; align-items:center; gap:12px; }
+    .logo { width:42px; height:42px; border-radius:13px; display:grid; place-items:center; color:#fff; background:var(--green); font-size:23px; }
+    h1 { margin:0; font-size:22px; font-weight:650; }
+    .sub { color:var(--muted); font-size:13px; margin-top:3px; }
+    .header-actions { display:flex; gap:8px; flex-wrap:wrap; justify-content:flex-end; }
+    .button { border:1px solid var(--line); background:var(--card); color:var(--ink); border-radius:11px; padding:9px 13px; min-height:40px; }
+    .button:hover { border-color:#b8c9bd; }
+    .button.primary { color:#fff; background:var(--green); border-color:var(--green); }
+    .grid { display:grid; grid-template-columns:minmax(0,1.35fr) minmax(340px,.85fr); gap:18px; align-items:start; }
+    .card { background:var(--card); border:1px solid var(--line); border-radius:20px; box-shadow:0 12px 35px rgba(32,63,43,.06); }
+    .summary { padding:24px; margin-bottom:18px; display:grid; grid-template-columns:1.45fr repeat(5,1fr); gap:12px; }
+    .metric { padding:4px 10px; border-left:1px solid var(--line); }
+    .metric:first-child { border:0; padding-left:0; }
+    .metric span { color:var(--muted); font-size:13px; display:block; }
+    .metric strong { font-size:24px; font-weight:650; display:block; margin-top:7px; }
+    .metric.total strong { font-size:32px; color:var(--green); }
+    .section { padding:22px; }
+    .section-head { display:flex; justify-content:space-between; align-items:flex-start; gap:12px; margin-bottom:16px; }
+    h2 { margin:0; font-size:18px; font-weight:650; }
+    .hint { color:var(--muted); font-size:13px; line-height:1.5; }
+    .assets { display:grid; gap:10px; }
+    .asset { display:grid; grid-template-columns:minmax(145px,1.1fr) minmax(300px,1.9fr) 92px 94px; gap:12px; align-items:center; padding:14px 0; border-top:1px solid var(--line); }
+    .asset:first-child { border-top:0; }
+    .asset-name { font-weight:600; }
+    .asset-note { color:var(--muted); font-size:12px; margin-top:3px; }
+    .money { width:100%; border:1px solid var(--line); border-radius:10px; padding:10px 11px; background:#f8faf8; color:var(--ink); }
+    .money:focus { outline:2px solid #b8dac8; border-color:var(--green); }
+    .bar { height:7px; background:#edf1ee; border-radius:99px; overflow:hidden; margin-top:7px; }
+    .fill { height:100%; background:var(--green); border-radius:99px; }
+    .weight { font-variant-numeric:tabular-nums; text-align:right; }
+    .drift { text-align:right; font-variant-numeric:tabular-nums; }
+    .drift.warn { color:var(--amber); font-weight:600; }
+    .drift.bad { color:var(--red); font-weight:650; }
+    .position-fields { display:grid; grid-template-columns:1.1fr .8fr 1fr; gap:7px; }
+    .position-fields label { color:var(--muted); font-size:12px; display:grid; gap:4px; }
+    .position-fields input { min-width:0; width:100%; border:1px solid var(--line); border-radius:9px; padding:8px 9px; background:#f8faf8; color:var(--ink); }
+    .quote-meta { color:var(--muted); font-size:11px; margin-top:6px; line-height:1.4; }
+    .refresh-state { color:var(--muted); font-size:12px; align-self:center; }
+    .control { display:grid; gap:7px; margin-bottom:14px; }
+    .control label { color:var(--muted); font-size:13px; }
+    .control input { border:1px solid var(--line); border-radius:11px; padding:12px; background:#f8faf8; }
+    .segmented { display:grid; grid-template-columns:1fr 1fr; background:#eef3ef; padding:4px; border-radius:12px; margin-bottom:14px; }
+    .segmented button { border:0; background:transparent; padding:10px; border-radius:9px; color:var(--muted); }
+    .segmented button.active { background:#fff; color:var(--green); font-weight:650; box-shadow:0 3px 10px rgba(30,70,43,.08); }
+    .plan-summary { background:var(--green-2); color:#285a42; border-radius:13px; padding:12px 14px; font-size:14px; line-height:1.55; margin:14px 0; }
+    .trades { display:grid; gap:8px; }
+    .trade { display:flex; justify-content:space-between; align-items:center; gap:12px; border:1px solid var(--line); border-radius:12px; padding:11px 12px; }
+    .trade small { display:block; color:var(--muted); margin-top:3px; }
+    .buy { color:var(--green); font-weight:650; white-space:nowrap; }
+    .sell { color:var(--red); font-weight:650; white-space:nowrap; }
+    .empty { color:var(--muted); text-align:center; padding:22px 8px; }
+    .footnote { color:var(--muted); font-size:12px; line-height:1.6; margin-top:14px; }
+    .save-state { position:fixed; right:22px; bottom:20px; color:#fff; background:#21362a; padding:9px 13px; border-radius:10px; font-size:13px; opacity:0; transform:translateY(8px); transition:.2s; pointer-events:none; }
+    .save-state.show { opacity:1; transform:translateY(0); }
+    .status-pill { display:inline-flex; align-items:center; gap:7px; font-size:13px; font-weight:600; }
+    .status-pill::before { content:""; width:8px; height:8px; border-radius:50%; background:var(--green); }
+    .status-pill.warn::before { background:var(--amber); }
+    .status-pill.bad::before { background:var(--red); }
+    @media (max-width:880px) {
+      .grid { grid-template-columns:1fr; }
+      .summary { grid-template-columns:repeat(3,1fr); }
+      .metric:nth-child(3) { border-left:0; }
+    }
+    @media (max-width:620px) {
+      .shell { padding:18px 12px 36px; }
+      header { align-items:flex-start; flex-direction:column; }
+      .header-actions { justify-content:flex-start; }
+      .summary { grid-template-columns:1fr; }
+      .metric,.metric:nth-child(3) { border-left:0; border-top:1px solid var(--line); padding:12px 0 0; }
+      .metric:first-child { border-top:0; padding-top:0; }
+      .asset { grid-template-columns:1fr 1fr; }
+      .asset .alloc { grid-column:1 / -1; }
+      .position-fields { grid-column:1 / -1; }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header>
+      <div class="brand">
+        <div class="logo" aria-hidden="true">舟</div>
+        <div><h1>衡舟 · 资产再平衡</h1><div class="sub">本机自动行情版 · 数据只保存在这台电脑</div></div>
+      </div>
+      <div class="header-actions">
+        <span class="refresh-state" id="refreshState">尚未更新行情</span>
+        <button class="button primary" id="refreshBtn">立即更新行情</button>
+        <button class="button" id="exportBtn">导出备份</button>
+        <button class="button" id="importBtn">导入备份</button>
+        <input id="importFile" type="file" accept="application/json" hidden>
+        <button class="button primary" id="saveBtn">保存持仓</button>
+      </div>
+    </header>
+
+    <section class="card summary" aria-label="组合总览">
+      <div class="metric total"><span>组合总市值</span><strong id="totalValue">¥0</strong></div>
+      <div class="metric"><span>当日收益</span><strong id="dailyReturn">—</strong></div>
+      <div class="metric"><span>持有收益率</span><strong id="totalReturn">—</strong></div>
+      <div class="metric"><span>美国股票</span><strong id="usWeight">0%</strong></div>
+      <div class="metric"><span>最大偏离</span><strong id="maxDrift">0%</strong></div>
+      <div class="metric"><span>当前状态</span><strong id="status" class="status-pill">等待录入</strong></div>
+    </section>
+
+    <div class="grid">
+      <section class="card section">
+        <div class="section-head">
+          <div><h2>当前持仓</h2><div class="hint">持有金额按投入本金填写；当前市值＝持有金额＋持有收益，亏损填负数。</div></div>
+          <div class="hint">目标 / 实际</div>
+        </div>
+        <div class="assets" id="assets"></div>
+      </section>
+
+      <aside class="card section">
+        <div class="section-head"><div><h2>再平衡方案</h2><div class="hint">金额低于 ¥100 的操作自动忽略。</div></div></div>
+        <div class="segmented" aria-label="再平衡模式">
+          <button id="buyOnly" class="active">只用新增资金</button>
+          <button id="full">完整调仓</button>
+        </div>
+        <div class="control">
+          <label for="contribution">本次新增资金（元）</label>
+          <input id="contribution" type="number" min="0" step="100" value="0">
+        </div>
+        <div class="plan-summary" id="planSummary">录入持仓后，这里会生成操作建议。</div>
+        <div class="trades" id="trades"></div>
+        <div class="footnote">这是基于固定目标比例的机械计算，不预测收益，也不会连接券商或自动下单。交易前请核对基金限购、汇率、费用和税务影响。</div>
+      </aside>
+    </div>
+  </div>
+  <div class="save-state" id="saveState">已保存在这台电脑</div>
+
+  <script>
+    (() => {
+      const STORAGE_KEY = 'hengzhou-desktop-v1';
+      const defaults = [
+        { id:'sp500', name:'标普500', note:'QDII基金代码或美股代码', value:0, holdAmount:0, code:'', holdProfit:0, units:0, cost:0, target:.20, group:'us' },
+        { id:'nasdaq', name:'纳斯达克100', note:'QDII基金代码或美股代码', value:0, holdAmount:0, code:'', holdProfit:0, units:0, cost:0, target:.10, group:'us' },
+        { id:'cnBond', name:'中国中长期国债', note:'基金代码或债券ETF代码', value:0, holdAmount:0, code:'', holdProfit:0, units:0, cost:0, target:.25, group:'bond' },
+        { id:'usBond', name:'美国国债', note:'QDII基金代码或美债ETF代码', value:0, holdAmount:0, code:'', holdProfit:0, units:0, cost:0, target:.15, group:'bond' },
+        { id:'gold', name:'黄金', note:'基金代码或黄金ETF代码', value:0, holdAmount:0, code:'', holdProfit:0, units:0, cost:0, target:.20, group:'gold' },
+        { id:'cash', name:'现金 / 短债', note:'代码可留空，收益通常填0', value:0, holdAmount:0, code:'', holdProfit:0, units:0, cost:0, target:.10, group:'cash' }
+      ];
+      const saved = safeLoad();
+      const isPrincipalMode = saved?.inputMode === 'principalProfit';
+      const state = {
+        assets: defaults.map(a => {
+          const old=saved?.assets?.find(x=>x.id===a.id)||{};
+          const oldValue=Number(old.value||0);
+          const holdProfit=Number(old.holdProfit ?? (old.cost ? oldValue-Number(old.cost) : 0));
+          const holdAmount=Math.max(0,Number(isPrincipalMode ? (old.holdAmount ?? old.cost ?? 0) : oldValue));
+          const value=Math.max(0,holdAmount+holdProfit);
+          return {...a,...old,holdAmount,holdProfit,value,units:isPrincipalMode?Number(old.units||0):0,cost:holdAmount,quote:isPrincipalMode?old.quote:undefined};
+        }),
+        inputMode:'principalProfit',
+        contribution:Number(saved?.contribution || 0),
+        mode:saved?.mode === 'full' ? 'full' : 'buyOnly',
+        lastQuoteUpdate:saved?.lastQuoteUpdate || null,
+        updatedAt:saved?.updatedAt || null
+      };
+      const $ = s => document.querySelector(s);
+      const money = n => `¥${Math.round(Number(n || 0)).toLocaleString('zh-CN')}`;
+      const signedMoney = n => `${Number(n||0)>=0?'+':'-'}¥${Math.round(Math.abs(Number(n||0))).toLocaleString('zh-CN')}`;
+      const pct = n => `${(Number(n || 0) * 100).toFixed(1)}%`;
+      const signedPct = n => `${Number(n||0)>=0?'+':''}${pct(n)}`;
+      const attr = value => String(value??'').replace(/[&"<>]/g,ch=>({'&':'&amp;','"':'&quot;','<':'&lt;','>':'&gt;'}[ch]));
+      const total = () => state.assets.reduce((sum,a) => sum + Math.max(0,Number(a.value || 0)),0);
+
+      function safeLoad(){ try { return JSON.parse(localStorage.getItem(STORAGE_KEY)); } catch { return null; } }
+      function persist(show=true){
+        state.updatedAt = new Date().toISOString();
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        if(show){ const n=$('#saveState'); n.classList.add('show'); clearTimeout(persist.t); persist.t=setTimeout(()=>n.classList.remove('show'),1500); }
+      }
+      function renderAssets(){
+        const sum=total();
+        $('#assets').innerHTML=state.assets.map((a,i)=>{
+          const w=sum?a.value/sum:0, drift=w-a.target, abs=Math.abs(drift);
+          const quote=a.quote&&a.code&&a.units>0?a.quote:null;
+          return `<div class="asset">
+            <div><div class="asset-name">${a.name}</div><div class="asset-note">${a.note} · 目标 ${pct(a.target)}</div></div>
+            <div>
+              <div class="position-fields">
+                <label>代码<input aria-label="${a.name}代码" data-field="code" data-index="${i}" value="${attr(a.code)}" placeholder="如 513500 / SPY"></label>
+                <label>持有金额(元)<input aria-label="${a.name}持有金额" data-field="holdAmount" data-index="${i}" type="number" min="0" step="100" value="${a.holdAmount||''}" placeholder="未含收益的本金"></label>
+                <label>持有收益(元)<input aria-label="${a.name}持有收益" data-field="holdProfit" data-index="${i}" type="number" step="10" value="${a.holdProfit||''}" placeholder="亏损填负数"></label>
+              </div>
+              ${quote?`<div class="quote-meta">当前市值 ${money(a.value)} · 持有收益 ${signedMoney(a.holdProfit)} · ${quote.source} ${quote.time}</div>`:`<div class="quote-meta">当前市值自动计算：持有金额 + 持有收益</div>`}
+            </div>
+            <div class="alloc"><div class="weight">${pct(w)}</div><div class="bar"><div class="fill" style="width:${Math.min(100,w*100)}%"></div></div></div>
+            <div class="drift ${abs>=.05?'bad':abs>=.03?'warn':''}">${drift>=0?'+':''}${pct(drift)}</div>
+          </div>`;
+        }).join('');
+        document.querySelectorAll('[data-index]').forEach(input=>{
+          input.addEventListener('input',e=>{
+            const asset=state.assets[Number(e.target.dataset.index)], field=e.target.dataset.field;
+            asset[field]=field==='code'?e.target.value.trim():(field==='holdProfit'?Number(e.target.value||0):Math.max(0,Number(e.target.value||0)));
+            if(field==='code'||field==='holdAmount'||field==='holdProfit'){
+              asset.cost=asset.holdAmount;
+              asset.value=Math.max(0,asset.holdAmount+asset.holdProfit);
+              asset.units=0;
+              delete asset.quote;
+            }
+            renderSummary(); renderPlan(); persist(false);
+          });
+          input.addEventListener('change',()=>renderAssets());
+        });
+      }
+      function computePlan(){
+        const current=total(), contribution=Math.max(0,state.contribution), after=current+contribution;
+        if(!after) return {trades:[],maxDrift:0,after};
+        let trades=[];
+        if(state.mode==='full'){
+          trades=state.assets.map(a=>({...a,amount:after*a.target-a.value})).filter(t=>Math.abs(t.amount)>=100);
+        } else {
+          let remaining=contribution;
+          const gaps=state.assets.map(a=>({...a,gap:Math.max(0,after*a.target-a.value)})).sort((a,b)=>b.gap-a.gap);
+          for(const a of gaps){ if(remaining<=0) break; const amount=Math.min(remaining,a.gap); if(amount>=100){ trades.push({...a,amount}); remaining-=amount; } }
+          if(remaining>=100){ const cash=state.assets.find(a=>a.id==='cash'); const prior=trades.find(t=>t.id==='cash'); if(prior) prior.amount+=remaining; else trades.push({...cash,amount:remaining}); }
+        }
+        const tm=Object.fromEntries(trades.map(t=>[t.id,t.amount]));
+        const maxDrift=Math.max(...state.assets.map(a=>Math.abs((a.value+(tm[a.id]||0))/after-a.target)));
+        return {trades,maxDrift,after};
+      }
+      function renderPlan(){
+        const p=computePlan();
+        $('#planSummary').textContent=p.after ? `${state.mode==='full'?'完整调仓':'新增资金优先'}：操作后预计总资产 ${money(p.after)}，最大偏离 ${pct(p.maxDrift)}。` : '录入持仓后，这里会生成操作建议。';
+        $('#trades').innerHTML=p.trades.length?p.trades.map(t=>`<div class="trade"><div><strong>${t.name}</strong><small>目标 ${pct(t.target)}</small></div><div class="${t.amount<0?'sell':'buy'}">${t.amount<0?'卖出':'买入'} ${money(Math.abs(t.amount))}</div></div>`).join(''):'<div class="empty">当前无需操作</div>';
+      }
+      function renderSummary(){
+        const sum=total(), weights=state.assets.map(a=>sum?a.value/sum:0), max=sum?Math.max(...state.assets.map((a,i)=>Math.abs(weights[i]-a.target))):0;
+        const us=state.assets.reduce((s,a,i)=>s+(a.group==='us'?weights[i]:0),0);
+        $('#totalValue').textContent=money(sum); $('#usWeight').textContent=pct(us); $('#maxDrift').textContent=pct(max);
+        const quoted=state.assets.filter(a=>a.quote&&a.code&&a.units>0&&Number.isFinite(Number(a.quote.previousValue))&&Number(a.quote.previousValue)>0);
+        const currentQuoted=quoted.reduce((s,a)=>s+a.value,0), previousQuoted=quoted.reduce((s,a)=>s+Number(a.quote.previousValue),0);
+        $('#dailyReturn').textContent=previousQuoted?signedPct(currentQuoted/previousQuoted-1):'—';
+        const cost=state.assets.reduce((s,a)=>s+Math.max(0,Number(a.holdAmount||0)),0);
+        const holdProfit=state.assets.reduce((s,a)=>s+Number(a.holdProfit||0),0);
+        $('#totalReturn').textContent=cost?signedPct(holdProfit/cost):'—';
+        const status=$('#status'); status.className='status-pill';
+        if(!sum) status.textContent='等待录入'; else if(max>=.05){status.textContent='建议再平衡';status.classList.add('bad');} else if(max>=.03){status.textContent='接近阈值';status.classList.add('warn');} else status.textContent='保持不动';
+      }
+      function render(){ renderAssets(); renderSummary(); renderPlan(); $('#buyOnly').classList.toggle('active',state.mode==='buyOnly'); $('#full').classList.toggle('active',state.mode==='full'); }
+
+      async function refreshQuotes(showAlert=false){
+        const items=state.assets.filter(a=>a.code&&a.value>0).map(a=>({id:a.id,symbol:a.code,provider:'auto'}));
+        if(!items.length){ if(showAlert)alert('请先填写至少一项基金代码和持有金额。'); return; }
+        if(location.protocol==='file:'){ alert('自动行情需要双击“启动衡舟.bat”进入应用。'); return; }
+        const button=$('#refreshBtn'), label=$('#refreshState'); button.disabled=true; button.textContent='正在更新…'; label.textContent='正在连接行情源';
+        try{
+          const response=await fetch('/api/quotes',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({items})});
+          const payload=await response.json(); if(!response.ok||!payload.ok)throw new Error(payload.error||'行情服务暂时不可用');
+          let success=0, errors=[];
+          payload.results.forEach(q=>{
+            const asset=state.assets.find(a=>a.id===q.id); if(!asset)return;
+            if(!q.ok){errors.push(`${asset.name}：${q.error}`);return;}
+            const fx=Number(q.fx||1), previousFx=Number(q.previousFx||fx), unitPrice=Number(q.price)*fx;
+            if(!asset.units){
+              asset.units=asset.value/unitPrice;
+              asset.cost=asset.holdAmount;
+            }
+            const units=Number(asset.units||0);
+            asset.value=units*unitPrice;
+            asset.holdProfit=asset.value-asset.holdAmount;
+            asset.quote={price:Number(q.price),previous:Number(q.previous),previousValue:units*Number(q.previous)*previousFx,currency:q.currency,fx,time:q.time,source:q.source};
+            success++;
+          });
+          state.lastQuoteUpdate=payload.fetchedAt; persist(false); render();
+          label.textContent=success?`已更新 ${success} 项 · ${payload.fetchedAt}`:'没有项目更新成功';
+          if(errors.length&&showAlert)alert(`部分行情未更新：\n${errors.join('\n')}`);
+        }catch(error){ label.textContent='更新失败，可稍后重试'; if(showAlert)alert(`行情更新失败：${error.message}`); }
+        finally{button.disabled=false;button.textContent='立即更新行情';}
+      }
+
+      $('#contribution').value=state.contribution||'';
+      $('#contribution').addEventListener('input',e=>{state.contribution=Math.max(0,Number(e.target.value||0));renderPlan();persist(false);});
+      $('#buyOnly').addEventListener('click',()=>{state.mode='buyOnly';render();persist();});
+      $('#full').addEventListener('click',()=>{state.mode='full';render();persist();});
+      $('#saveBtn').addEventListener('click',()=>persist(true));
+      $('#refreshBtn').addEventListener('click',()=>refreshQuotes(true));
+      $('#exportBtn').addEventListener('click',()=>{
+        persist(false); const blob=new Blob([JSON.stringify(state,null,2)],{type:'application/json'}); const a=document.createElement('a');
+        a.href=URL.createObjectURL(blob); a.download=`衡舟持仓备份-${new Date().toISOString().slice(0,10)}.json`; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+      });
+      $('#importBtn').addEventListener('click',()=>$('#importFile').click());
+      $('#importFile').addEventListener('change',e=>{
+        const file=e.target.files[0]; if(!file)return; const reader=new FileReader();
+        reader.onload=()=>{ try { const x=JSON.parse(reader.result); if(!Array.isArray(x.assets))throw new Error(); const principalMode=x.inputMode==='principalProfit'; state.assets.forEach(a=>{const found=x.assets.find(v=>v.id===a.id);if(found){const oldValue=Math.max(0,Number(found.value||0)),holdProfit=Number(found.holdProfit??(found.cost?oldValue-Number(found.cost):0)),holdAmount=Math.max(0,Number(principalMode?(found.holdAmount??found.cost??0):oldValue));Object.assign(a,found,{holdAmount,holdProfit,value:Math.max(0,holdAmount+holdProfit),units:principalMode?Math.max(0,Number(found.units||0)):0,cost:holdAmount,quote:principalMode?found.quote:undefined});}}); state.inputMode='principalProfit'; state.contribution=Math.max(0,Number(x.contribution||0)); state.mode=x.mode==='full'?'full':'buyOnly'; $('#contribution').value=state.contribution||''; render();persist(); } catch { alert('备份文件无法识别，请选择由本应用导出的 JSON 文件。'); } };
+        reader.readAsText(file); e.target.value='';
+      });
+      render();
+      if(!isPrincipalMode)persist(false);
+      if(state.lastQuoteUpdate&&state.assets.some(a=>a.code&&a.value>0))$('#refreshState').textContent=`上次更新 ${state.lastQuoteUpdate}`;
+      if(state.assets.some(a=>a.code&&a.value>0))refreshQuotes(false);
+      setInterval(()=>refreshQuotes(false),30*60*1000);
+    })();
+  </script>
+</body>
+</html>
